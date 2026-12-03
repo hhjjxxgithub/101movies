@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+    <link rel="preconnect" href="https://image.tmdb.org" />
+    <link rel="dns-prefetch" href="https://image.tmdb.org" />
+    <script>
+      (function () {
+        try {
+          if (window.navigator && window.navigator.standalone === true) {
+            var de = document.documentElement;
+            if ((" " + de.className + " ").indexOf(" ios-standalone ") === -1) {
+              de.className = de.className ? de.className + " ios-standalone" : "ios-standalone";
+            }
+            if (window.innerHeight > 0) {
+              de.style.setProperty("--app-height", Math.round(window.innerHeight) + "px");
+            }
+          }
+        } catch (e) {}
+        if (typeof window.fetch !== "function") return;
+        var host = window.location.hostname;
+        if (host === "localhost" || host === "127.0.0.1") return;
+        try {
+          var bu = window.sessionStorage ? window.sessionStorage.getItem("api_backup_until") : null;
+          if (bu && Number(bu) > Date.now()) return;
+        } catch (e) {}
+        var ef = (window.__EARLY_FETCH__ = {});
+        function hasFreshCache(u) {
+          try {
+            if (!window.localStorage) return false;
+            var raw = window.localStorage.getItem("api_cache_v7:" + u);
+            if (!raw) return false;
+            var parsed = JSON.parse(raw);
+            return Boolean(parsed && typeof parsed.e === "number" && parsed.e > Date.now());
+          } catch (e) {
+            return false;
+          }
+        }
+        function kick(u) {
+          if (hasFreshCache(u)) return;
+          try {
+            ef[u] = window.fetch(u);
+          } catch (e) {}
+        }
+        function ss(k) {
+          try {
+            return window.sessionStorage ? window.sessionStorage.getItem(k) : null;
+          } catch (e) {
+            return null;
+          }
+        }
+        function normCat(c) {
+          if (!c || c === "all") return "all";
+          var g = String(c).toLowerCase().trim();
+          var m = {
+            hk: "hk",
+            "28": "action",
+            "10759": "action",
+            action: "action",
+            "878": "scifi",
+            "10765": "scifi",
+            scifi: "scifi",
+            "sci-fi": "scifi",
+            "35": "comedy",
+            comedy: "comedy",
+            "18": "drama",
+            drama: "drama",
+            "16": "animation",
+            animation: "animation",
+            "53": "thriller",
+            thriller: "thriller",
+            "80": "crime",
+            crime: "crime",
+            "9648": "mystery",
+            mystery: "mystery",
+            "27": "horror",
+            horror: "horror",
+            "10749": "romance",
+            romance: "romance",
+            "12": "action",
+            adventure: "action"
+          };
+          return m[g] || c;
+        }
+        var isZhLang = false;
+        try {
+          var storedLang = window.localStorage ? window.localStorage.getItem("ui_lang") : null;
+          if (storedLang === "zh") {
+            isZhLang = true;
+          } else if (storedLang !== "en" && typeof navigator !== "undefined") {
+            var navLang = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+            isZhLang = /^zh\b/i.test(String(navLang).trim());
+          }
+        } catch (e) {}
+        function resolveGenre(t, c) {
+          if (!c || c === "all") return "";
+          var g = String(c).toLowerCase().trim();
+          if (g === "hk") return isZhLang ? "cn" : "hk";
+          var isTv = t === "tv";
+          var m = {
+            action: isTv ? "10759" : "28",
+            "28": isTv ? "10759" : "28",
+            "10759": isTv ? "10759" : "28",
+            scifi: isTv ? "10765" : "878",
+            "sci-fi": isTv ? "10765" : "878",
+            "878": isTv ? "10765" : "878",
+            "10765": isTv ? "10765" : "878",
+            comedy: "35",
+            "35": "35",
+            drama: "18",
+            "18": "18",
+            animation: "16",
+            "16": "16",
+            thriller: isTv ? "80,9648" : "53",
+            "53": isTv ? "80,9648" : "53",
+            crime: "80",
+            "80": "80",
+            mystery: "9648",
+            "9648": "9648",
+            horror: isTv ? "9648" : "27",
+            "27": isTv ? "9648" : "27",
+            romance: isTv ? "18" : "10749",
+            "10749": isTv ? "18" : "10749",
+            adventure: isTv ? "10759" : "12",
+            "12": isTv ? "10759" : "12"
+          };
+          return m[g] || c;
+        }
+        var p = window.location.pathname || "/";
+        if (p === "/" || p === "") {
+          var t = ss("trending_media_type") === "tv" ? "tv" : "movie";
+          var cat = normCat(ss(t === "tv" ? "home_tv_category" : "home_movie_category")) || "all";
+          var r = resolveGenre(t, cat);
+          var q = r && r !== "all" ? "?genre=" + encodeURIComponent(r) + "&v=7" : "?v=7";
+          kick("/api/tmdb/trending/" + t + q);
+        } else if (p === "/rankings") {
+          var rt = ss("rankings_media_type") === "tv" ? "tv" : "movie";
+          var ryRaw = parseInt(ss("rankings_year") || "", 10);
+          var ry = isNaN(ryRaw) ? new Date().getFullYear() : ryRaw;
+          var rCat = normCat(ss("rankings_genre")) || "all";
+          var rr = resolveGenre(rt, rCat);
+          var rq = rr && rr !== "all" ? "&genre=" + encodeURIComponent(rr) : "";
+          kick("/api/tmdb/discover/" + rt + "?year=" + ry + rq + "&v=7");
+        } else {
+          var pm = p.match(/^\/player\/(movie|tv)\/(\d+)$/);
+          if (pm) {
+            kick("/api/tmdb/" + pm[1] + "/" + pm[2] + "?v=7");
+            kick("/api/vod/resolve?type=" + encodeURIComponent(pm[1]) + "&id=" + encodeURIComponent(pm[2]) + "&v=__VOD_API_VERSION__");
+          }
+        }
+      })();
+    </script>
+    
+    <!-- Primary SEO Meta Tags -->
+    <title>101Movies</title>
+    <meta name="title" content="101Movies" />
+    <meta name="description" content="Discover and stream trending movies and popular TV shows in high definition. Fast, ad-free streaming with smart TV navigation, real-time TMDB integration, and watch history." />
+    <meta name="keywords" content="101movies, 101 movies, stream movies online, watch tv shows, trending movies, free streaming, tmdb, smart tv movies, hls player" />
+    <meta name="author" content="101Movies" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <link rel="canonical" href="https://101movies.cc/" />
+
+    <!-- Favicon & Touch Icons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+
+    <!-- Mobile / Smart TV App Capabilities -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="101Movies" />
+    <meta name="application-name" content="101Movies" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://101movies.cc/" />
+    <meta property="og:site_name" content="101Movies" />
+    <meta property="og:title" content="101Movies" />
+    <meta property="og:description" content="Discover and stream trending movies and popular TV shows in high definition. Fast, ad-free streaming with smart TV navigation and real-time TMDB integration." />
+    <meta property="og:image" content="https://101movies.cc/og-image.png?v=5" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="101Movies - Cinematic Streaming Platform" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://101movies.cc/" />
+    <meta name="twitter:title" content="101Movies" />
+    <meta name="twitter:description" content="Discover and stream trending movies and popular TV shows in high definition. Fast, ad-free streaming with smart TV navigation." />
+    <meta name="twitter:image" content="https://101movies.cc/og-image.png?v=5" />
+  </head>
+  <body>
+    <div id="ios-top-edge-shield" class="top-edge-shield" aria-hidden="true"></div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+

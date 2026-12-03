@@ -1,0 +1,14 @@
+/*
+  Cache-Control: public, max-age=60, stale-while-revalidate=3600
+  Link: <https://image.tmdb.org>; rel=preconnect
+  X-Robots-Tag: noindex, nofollow, noarchive
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/upscaler/*
+  Cache-Control: public, max-age=604800
+/upscaler/weights/*
+  Cache-Control: public, max-age=31536000, immutable

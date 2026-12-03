@@ -1,0 +1,12 @@
+name = "101movies"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[vars]
+VITE_BACKUP_API_ORIGIN = "https://101movies-backup.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "101movies-sync"
+database_id = "5b98f6df-46bf-4514-8b8f-797ed856d53a"
